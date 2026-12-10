@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Flame, Search, Snowflake, X } from 'lucide-react';
-import { CATEGORY_META, ELEMENTS, getPhaseAtTemp } from '../data/elements';
+import { CATEGORY_META, ELEMENTS, ELEMENTS_BY_NUMBER, getPhaseAtTemp } from '../data/elements';
 import type { ChemicalElement, ElementCategory, ElementPhase } from '../types/element';
+
+const FEATURED_NUMBERS = [1, 6, 10, 26, 29, 79, 92, 118];
 
 interface PeriodicTableSectionProps {
   selectedElement: ChemicalElement;
@@ -224,6 +226,31 @@ export function PeriodicTableSection({
           })}
         </div>
 
+        {/* Iconic Elements Quick-Jump Bar */}
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-800/60 pt-3 text-xs">
+          <span className="text-slate-400">Acceso rápido:</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {FEATURED_NUMBERS.map((num) => {
+              const el = ELEMENTS_BY_NUMBER.get(num)!;
+              const isSelected = selectedElement.number === num;
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => onSelectElement(el)}
+                  className={`h-7 rounded-md border px-2.5 font-mono text-xs transition-colors whitespace-nowrap shrink-0 ${
+                    isSelected
+                      ? 'border-cyan-400 bg-cyan-500/15 text-cyan-200 font-semibold'
+                      : 'border-slate-800 bg-[#07090E] text-slate-300 hover:border-slate-600 hover:text-white'
+                  }`}
+                >
+                  {el.symbol} · {el.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* 18-Column IUPAC Periodic Table Grid */}
         <div className="mt-6 overflow-x-auto pb-2">
           <div className="min-w-[1060px] grid grid-cols-[repeat(18,minmax(0,1fr))] gap-1.5">
@@ -290,14 +317,16 @@ export function PeriodicTableSection({
                     gridColumn: el.xpos,
                     gridRow: el.ypos + 1,
                     borderColor: isSelected ? '#22D3EE' : undefined,
+                    borderTopColor: isSelected ? '#22D3EE' : meta.accentHex,
+                    borderTopWidth: '2px',
                   }}
                   title={`${el.number} · ${el.name} (${el.symbol}) — ${phase} a ${temperatureK} K`}
-                  className={`group relative flex min-h-[64px] flex-col justify-between rounded-md border p-1.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-cyan-400 ${
+                  className={`group relative flex min-h-[66px] flex-col justify-between rounded-md border p-1.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-cyan-400 ${
                     meta.borderClass
                   } ${meta.cellBgClass} ${
                     isSelected
-                      ? 'ring-2 ring-cyan-400 bg-slate-800/95 z-10 scale-[1.03]'
-                      : ''
+                      ? 'ring-2 ring-cyan-400 bg-slate-800/95 z-10 scale-[1.04] shadow-lg shadow-cyan-950/50'
+                      : 'hover:z-10 hover:scale-[1.03]'
                   } ${isMatch ? 'opacity-100' : 'opacity-20 grayscale'}`}
                 >
                   <div className="flex items-center justify-between gap-0.5">

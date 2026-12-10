@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
+  Camera,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -428,6 +429,19 @@ export function AtomStudioCanvas({
     }
   };
 
+  const handleCapturePng = () => {
+    const renderer = rendererRef.current;
+    const scene = sceneRef.current;
+    const camera = cameraRef.current;
+    if (!renderer || !scene || !camera) return;
+    renderer.render(scene, camera);
+    const dataUrl = renderer.domElement.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = `${element.number}-${element.symbol.toLowerCase()}-${mode}.png`;
+    link.click();
+  };
+
   const modeOptions: Array<{ id: AtomViewMode; label: string }> = [
     { id: 'bohr', label: 'Modelo Bohr 3D' },
     { id: 'quantum', label: 'Orbitales Cuánticos' },
@@ -634,9 +648,20 @@ export function AtomStudioCanvas({
                 type="button"
                 onClick={handleResetView}
                 aria-label="Restablecer cámara"
+                title="Restablecer cámara"
                 className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-800 bg-[#07090E] text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
               >
                 <RotateCcw className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCapturePng}
+                aria-label="Exportar imagen PNG"
+                title="Exportar captura 3D (PNG)"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-800 bg-[#07090E] text-slate-300 transition-colors hover:border-cyan-500/60 hover:text-cyan-300"
+              >
+                <Camera className="h-4 w-4" />
               </button>
             </div>
           </div>

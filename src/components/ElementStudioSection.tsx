@@ -1,4 +1,5 @@
-import { CATEGORY_META, CRYSTAL_LABELS } from '../data/elements';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CATEGORY_META, CRYSTAL_LABELS, ELEMENTS_BY_NUMBER } from '../data/elements';
 import type { AtomViewMode, ChemicalElement } from '../types/element';
 import { AtomStudioCanvas } from './AtomStudioCanvas';
 
@@ -10,6 +11,7 @@ interface ElementStudioSectionProps {
 }
 
 const SHELL_NAMES = ['K', 'L', 'M', 'N', 'O', 'P', 'Q'];
+const SHELL_MAX = [2, 8, 18, 32, 32, 18, 8];
 
 function formatKelvinAndCelsius(k: number | null): string {
   if (k === null) return 'No determinado';
@@ -25,6 +27,8 @@ export function ElementStudioSection({
 }: ElementStudioSectionProps) {
   const catMeta = CATEGORY_META[element.category];
   const totalElectrons = element.shells.reduce((a, b) => a + b, 0);
+  const prevEl = ELEMENTS_BY_NUMBER.get(element.number > 1 ? element.number - 1 : 118)!;
+  const nextEl = ELEMENTS_BY_NUMBER.get(element.number < 118 ? element.number + 1 : 1)!;
 
   return (
     <section id="visor-3d" className="border-b border-slate-800/80 bg-[#07090E] py-12 lg:py-16">
@@ -97,16 +101,16 @@ export function ElementStudioSection({
               </div>
 
               {/* Description */}
-              <p className="mt-5 text-sm leading-relaxed text-slate-300">
+              <p className="mt-4 text-sm leading-relaxed text-slate-300">
                 {element.summary}
               </p>
 
-              {/* Subatomic & Shell Breakdown */}
-              <div className="mt-6 border-t border-slate-800/80 pt-5">
+              {/* Subatomic & Shell Occupancy Visualizer */}
+              <div className="mt-5 border-t border-slate-800/80 pt-5">
                 <h4 className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
                   Composición Subatómica y Capas
                 </h4>
-                <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+                <div className="mt-3 grid grid-cols-3 gap-2.5 text-center">
                   <div className="rounded-lg bg-[#07090E] p-2.5 border border-slate-800/70">
                     <p className="font-mono text-lg font-bold tabular-nums text-rose-400">
                       {element.number}
@@ -127,22 +131,37 @@ export function ElementStudioSection({
                   </div>
                 </div>
 
-                {/* Shell chips row */}
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {element.shells.map((count, idx) => (
-                    <div
-                      key={`shell-${idx}`}
-                      className="flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#07090E] px-2.5 py-1 font-mono text-xs tabular-nums"
-                    >
-                      <span className="text-slate-500">{SHELL_NAMES[idx] ?? idx + 1}</span>
-                      <span className="font-semibold text-slate-100">{count}</span>
-                    </div>
-                  ))}
+                {/* Proportional Shell Occupancy Bars */}
+                <div className="mt-3.5 space-y-1.5">
+                  {element.shells.map((count, idx) => {
+                    const maxCap = SHELL_MAX[idx] ?? 32;
+                    const pct = Math.min(100, Math.round((count / maxCap) * 100));
+                    const isValence = idx === element.shells.length - 1;
+                    return (
+                      <div key={`shell-${idx}`} className="flex items-center gap-2 text-xs">
+                        <span className="w-5 font-mono text-[11px] text-slate-400">
+                          {SHELL_NAMES[idx] ?? idx + 1}
+                        </span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#07090E]">
+                          <div
+                            className="h-full rounded-full transition-all duration-200"
+                            style={{
+                              width: `${pct}%`,
+                              backgroundColor: isValence ? catMeta.accentHex : '#06B6D4',
+                            }}
+                          />
+                        </div>
+                        <span className="w-11 text-right font-mono text-[11px] tabular-nums text-slate-300">
+                          {count}/{maxCap}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Precision Data Table */}
-              <div className="mt-6 border-t border-slate-800/80 pt-5">
+              <div className="mt-5 border-t border-slate-800/80 pt-5">
                 <h4 className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
                   Propiedades Físico-Químicas
                 </h4>
@@ -199,15 +218,15 @@ export function ElementStudioSection({
               </div>
             </div>
 
-            {/* Discovery & Applications Footer inside Dossier */}
-            <div className="mt-6 border-t border-slate-800/80 pt-5">
+            {/* Discovery, Applications & Prev/Next Element Switcher */}
+            <div className="mt-5 border-t border-slate-800/80 pt-4">
               <div className="text-xs text-slate-400">
                 <span className="font-medium text-slate-300">Descubrimiento:</span>{' '}
                 {element.discoveredBy} ({element.discoveryYear})
               </div>
-              <div className="mt-3">
+              <div className="mt-2.5">
                 <p className="text-xs font-medium text-slate-300">Aplicaciones principales:</p>
-                <ul className="mt-1.5 space-y-1 text-xs text-slate-400">
+                <ul className="mt-1 space-y-1 text-xs text-slate-400">
                   {element.applications.map((app) => (
                     <li key={app} className="flex items-baseline gap-2">
                       <span className="text-cyan-500">·</span>
@@ -215,6 +234,29 @@ export function ElementStudioSection({
                     </li>
                   ))}
                 </ul>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-800/70 pt-4">
+                <button
+                  type="button"
+                  onClick={() => onSelectElementNumber(prevEl.number)}
+                  className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-800 bg-[#07090E] px-3 text-left text-xs transition-colors hover:border-slate-600 hover:text-white"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <span className="truncate font-medium text-slate-200">
+                    {prevEl.symbol} · {prevEl.name}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectElementNumber(nextEl.number)}
+                  className="flex h-10 items-center justify-end gap-1.5 rounded-lg border border-slate-800 bg-[#07090E] px-3 text-right text-xs transition-colors hover:border-slate-600 hover:text-white"
+                >
+                  <span className="truncate font-medium text-slate-200">
+                    {nextEl.symbol} · {nextEl.name}
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                </button>
               </div>
             </div>
           </aside>

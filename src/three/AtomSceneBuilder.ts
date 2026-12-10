@@ -285,6 +285,58 @@ function buildHarmonicLobeGeometry(
   return geo;
 }
 
+function createGroundCalibrationTexture(accentHex: string, maxAniso: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d')!;
+  const cx = 512;
+  const cy = 512;
+
+  ctx.clearRect(0, 0, 1024, 1024);
+
+  // Outer concentric rings
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+  ctx.lineWidth = 2;
+  for (const r of [180, 310, 440, 488]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Subtle crosshairs
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 488, cy);
+  ctx.lineTo(cx + 488, cy);
+  ctx.moveTo(cx, cy - 488);
+  ctx.lineTo(cx, cy + 488);
+  ctx.stroke();
+
+  // Radial degree ticks around outer perimeter
+  for (let deg = 0; deg < 360; deg += 5) {
+    const rad = (deg * Math.PI) / 180;
+    const isMajor = deg % 30 === 0;
+    const isMid = deg % 15 === 0;
+    const rInner = isMajor ? 454 : isMid ? 466 : 476;
+    const rOuter = 488;
+    ctx.strokeStyle = isMajor ? accentHex : 'rgba(148, 163, 184, 0.28)';
+    ctx.globalAlpha = isMajor ? 0.55 : 1;
+    ctx.lineWidth = isMajor ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(rad) * rInner, cy + Math.sin(rad) * rInner);
+    ctx.lineTo(cx + Math.cos(rad) * rOuter, cy + Math.sin(rad) * rOuter);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
 export function buildAtomScene(
   element: ChemicalElement,
   mode: AtomViewMode,
@@ -316,23 +368,24 @@ export function buildAtomScene(
     return t;
   };
 
-  // --- Calibrated Reference Floor Ring (grounds all 3D models) ---
-  const baseRingGeo = regGeo(new THREE.RingGeometry(3.85, 3.92, 96));
-  baseRingGeo.rotateX(-Math.PI / 2);
-  const baseRingMat = regMat(
+  // --- Calibrated Reference Floor Disc (grounds all 3D models) ---
+  const calTex = regTex(createGroundCalibrationTexture(element.cpkHex, maxAnisotropy));
+  const baseDialGeo = regGeo(new THREE.PlaneGeometry(8.4, 8.4));
+  baseDialGeo.rotateX(-Math.PI / 2);
+  const baseDialMat = regMat(
     new THREE.MeshBasicMaterial({
-      color: 0x1e293b,
+      map: calTex,
       transparent: true,
-      opacity: 0.65,
-      side: THREE.DoubleSide,
+      depthWrite: false,
+      opacity: 0.78,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     })
   );
-  const baseRingMesh = new THREE.Mesh(baseRingGeo, baseRingMat);
-  baseRingMesh.position.y = -3.35;
-  root.add(baseRingMesh);
+  const baseDialMesh = new THREE.Mesh(baseDialGeo, baseDialMat);
+  baseDialMesh.position.y = -3.35;
+  root.add(baseDialMesh);
 
   // Subtle radial contact shadow disc
   const shadowCanvas = document.createElement('canvas');
@@ -714,6 +767,22 @@ export function buildAtomScene(
   if (mode === 'quantum') {
     const lobesGroup = new THREE.Group();
     root.add(lobesGroup);
+
+    // Slender Cartesian reference axes (X, Y, Z) for spherical harmonic orientation
+    const axisLen = 6.2;
+    const axisMat = regMat(
+      new THREE.MeshBasicMaterial({
+        color: 0x334155,
+        transparent: true,
+        opacity: 0.65,
+      })
+    );
+    const axisX = new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.012, 0.012, axisLen, 8)), axisMat);
+    axisX.rotation.z = Math.PI / 2;
+    const axisY = new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.012, 0.012, axisLen, 8)), axisMat);
+    const axisZ = new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.012, 0.012, axisLen, 8)), axisMat);
+    axisZ.rotation.x = Math.PI / 2;
+    root.add(axisX, axisY, axisZ);
 
     const posPhaseMat = regMat(
       new THREE.MeshPhysicalMaterial({

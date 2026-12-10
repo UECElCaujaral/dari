@@ -18,7 +18,10 @@ export function IntroSection({ onExploreTable, onOpenElementInStudio }: IntroSec
   const heroElement = ELEMENTS_BY_NUMBER.get(heroElementNumber)!;
 
   return (
-    <section id="intro" className="border-b border-slate-800/80 bg-[#07090E]">
+    <section
+      id="intro"
+      className="relative overflow-hidden border-b border-slate-800/80 bg-[#07090E] bg-[radial-gradient(ellipse_at_75%_20%,rgba(6,182,212,0.09),transparent_55%)]"
+    >
       <div className="mx-auto max-w-[1440px] px-6 pt-10 pb-12 lg:pt-14 lg:pb-16">
         {/* Two-Column Hero Split (items-stretch for balanced desktop height) */}
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
