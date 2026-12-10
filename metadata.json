@@ -1,0 +1,6 @@
+{
+  "name": "Atlas Atómico 3D",
+  "description": "Explorador interactivo de los 118 elementos de la tabla periódica con modelos tridimensionales detallados de Bohr, orbitales cuánticos y redes cristalinas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
